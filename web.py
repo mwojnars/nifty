@@ -403,7 +403,8 @@ class WebHandler(Object):
 
 class StandardClient(WebHandler):
     "Returns a web page using standard urllib2 access. Custom urllib2 handlers can be added upon initialization"
-    
+    __shared__ = 'handlers cookiejar'       # urllib cookiejar and handlers hold locks; share between WebClient copies
+
     def __init__(self, handlers = [], cookiejar = None):
         self.handlers = handlers
         self.cookiejar = cookiejar                              # we need to keep CookieJar in order to clean cookies
@@ -975,6 +976,8 @@ class WebClient(Object):
         # instantiate all handlers that are not yet instantiated;
         # every handler can be a WebHandler object, or a WebHandler subclass, or a construction function
         handlers = [h() if h and not isinstance(h, WebHandler) else h for h in handlers]
+        for h in handlers:
+            if h: h.next = None                             # allow _build() after copy() or repeated addHandler()
         
         self.handlers = WebHandler.chain(handlers)
         self.setLogger(self.logger)
